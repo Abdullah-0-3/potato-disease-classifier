@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Potato Disease Classifier</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <main class="container">
+    <section class="hero">
+      <p class="kicker">Plant Health Assistant</p>
+      <h1>Potato Disease Classifier</h1>
+      <p class="subtitle">Upload one leaf image and get an instant prediction: Healthy, Early Blight, or Late Blight.</p>
+      <div class="status-row">
+        <span class="status-dot {% if model_loaded %}ok{% else %}warn{% endif %}"></span>
+        <span class="status-text">
+          {% if model_loaded %}
+            Model ready
+          {% else %}
+            Model not loaded yet
+          {% endif %}
+        </span>
+      </div>
+      <p class="model-path">Model: {{ model_path }}</p>
+    </section>
+
+    <section class="workspace">
+      <form action="/predict-ui" method="post" enctype="multipart/form-data" class="upload-form card">
+        <h2>Upload Image</h2>
+        <label for="file" class="file-field">
+          <span class="file-title">Choose potato leaf image</span>
+          <span class="file-hint">PNG or JPG, clear and close-up image</span>
+          <input id="file" type="file" name="file" accept="image/png, image/jpeg" required />
+        </label>
+        <button type="submit">Predict Disease</button>
+      </form>
+
+      <section class="card result-panel">
+        <h2>Preview & Result</h2>
+        <img
+          id="preview"
+          class="preview {% if not image_preview %}hidden{% endif %}"
+          src="{{ image_preview if image_preview else '' }}"
+          alt="Uploaded leaf image"
+        />
+
+        {% if not prediction and not error %}
+          <p class="placeholder">Prediction output will appear here after upload.</p>
+        {% endif %}
+
+        {% if prediction %}
+          <section class="result success">
+            <h3>Prediction Result</h3>
+            <p class="result-class">{{ prediction['class'] }}</p>
+            <p>Confidence: {{ (prediction['confidence'] * 100) | round(2) }}%</p>
+          </section>
+        {% endif %}
+
+        {% if error %}
+          <section class="result error">
+            <h3>Error</h3>
+            <p>{{ error }}</p>
+          </section>
+        {% endif %}
+      </section>
+    </section>
+  </main>
+
+  <script>
+    const fileInput = document.getElementById("file");
+    const preview = document.getElementById("preview");
+
+    fileInput.addEventListener("change", () => {
+      const [file] = fileInput.files;
+      if (!file) {
+        preview.classList.add("hidden");
+        preview.removeAttribute("src");
+        return;
+      }
+
+      preview.src = URL.createObjectURL(file);
+      preview.classList.remove("hidden");
+    });
+  </script>
+</body>
+</html>
