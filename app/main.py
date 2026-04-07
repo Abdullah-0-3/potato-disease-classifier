@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from app.inference import InferenceService
+from app.model_sync import S3ModelSync
 
 logging.basicConfig(
     level=logging.INFO,
@@ -42,6 +43,14 @@ app.mount("/static", StaticFiles(directory="app/static"), name="static")
 templates = Jinja2Templates(directory="app/templates")
 
 inference_service = InferenceService(model_path=MODEL_PATH)
+model_sync = S3ModelSync.from_env()
+
+
+def refresh_model_if_needed() -> None:
+    try:
+        model_sync.maybe_refresh(inference_service)
+    except Exception as exc:
+        logging.warning("Model sync check failed: %s", exc)
 
 
 @app.on_event("startup")
@@ -49,6 +58,7 @@ def startup_event() -> None:
     model_path = resolve_model_path()
     inference_service.set_model_path(model_path)
     inference_service.load(raise_if_missing=False)
+    refresh_model_if_needed()
 
 
 @app.get("/health")
@@ -57,6 +67,7 @@ def health_check() -> dict[str, str | bool]:
         "status": "ok",
         "model_loaded": inference_service.model is not None,
         "model_path": str(inference_service.model_path),
+        "auto_model_sync": model_sync.enabled,
     }
 
 
@@ -85,6 +96,7 @@ async def predict(file: UploadFile = File(...)) -> dict:
         raise HTTPException(status_code=400, detail="Uploaded file is empty")
 
     try:
+        refresh_model_if_needed()
         if inference_service.model is None:
             inference_service.load(raise_if_missing=True)
         return inference_service.predict(image_bytes=image_bytes)
@@ -127,6 +139,7 @@ async def predict_ui(request: Request, file: UploadFile = File(...)) -> HTMLResp
     image_preview = to_data_url(image_bytes, file.content_type)
 
     try:
+        refresh_model_if_needed()
         if inference_service.model is None:
             inference_service.load(raise_if_missing=True)
         prediction = inference_service.predict(image_bytes=image_bytes)
