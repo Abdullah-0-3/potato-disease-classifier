@@ -1,0 +1,20 @@
+services:
+  potato-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: potato-classifier:local
+    container_name: potato-classifier
+    ports:
+      - "8000:8000"
+    environment:
+      MODEL_PATH: ${MODEL_PATH:-/models/v1.h5}
+      AUTO_MODEL_SYNC: ${AUTO_MODEL_SYNC:-false}
+      S3_MODEL_BUCKET: ${S3_MODEL_BUCKET:-}
+      S3_MODEL_PREFIX: ${S3_MODEL_PREFIX:-potato-models/}
+      MODEL_SYNC_INTERVAL_SECONDS: ${MODEL_SYNC_INTERVAL_SECONDS:-60}
+      MODEL_LOCAL_DIR: ${MODEL_LOCAL_DIR:-models}
+      MODEL_FILE_EXTENSIONS: ${MODEL_FILE_EXTENSIONS:-.h5,.keras}
+    volumes:
+      - ./models:/models:ro
+    restart: unless-stopped
