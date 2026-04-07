@@ -1,0 +1,11 @@
+[project]
+name = "potato-disease-classifier"
+version = "0.1.0"
+description = "Potato Disease Classifier"
+readme = "README.md"
+requires-python = ">=3.13"
+dependencies = [
+    "matplotlib>=3.10.8",
+    "pillow>=12.2.0",
+    "tensorflow>=2.21.0",
+]
